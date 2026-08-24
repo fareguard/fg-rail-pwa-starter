@@ -2,3 +2,18 @@
 node_modules/
 public/sw.js
 public/workbox-*.js
+
+# Build artefacts
+tsconfig.tsbuildinfo
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Playwright debug output
+*.png
+!public/**/*.png
+!app/icon.png
+playwright-report/
+test-results/

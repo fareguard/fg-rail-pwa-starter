@@ -1,9 +1,27 @@
 import { createClient } from "@supabase/supabase-js";
-import { submitAvantiClaim } from "./provider-avanti.mjs";
-import { submitWMTClaim } from "./provider-wmt.mjs";
-import { submitGWRClaim } from "./provider-gwr.mjs";
-import { submitLNERClaim } from "./provider-lner.mjs";
-import { submitGTRClaim } from "./provider-gtr.mjs";
+
+/**
+ * Providers whose portal automation has been validated against real,
+ * hand-filed claims and which extract a genuine confirmation reference.
+ *
+ * EMPTY BY DESIGN. Everything not listed here is parked for manual filing
+ * rather than submitted, because an unvalidated scraper that reports success
+ * marks claims as filed that were never filed.
+ *
+ * Add a provider id here only once you have:
+ *   1. filed claims by hand on that portal and recorded every field,
+ *   2. confirmed the script extracts the operator's real reference, and
+ *   3. confirmed it returns ok:false when no confirmation is present.
+ */
+const VERIFIED_PROVIDERS = new Set([]);
+
+const PROVIDER_MODULES = {
+  avanti: () => import("./provider-avanti.mjs").then((m) => m.submitAvantiClaim),
+  wmt: () => import("./provider-wmt.mjs").then((m) => m.submitWMTClaim),
+  gwr: () => import("./provider-gwr.mjs").then((m) => m.submitGWRClaim),
+  lner: () => import("./provider-lner.mjs").then((m) => m.submitLNERClaim),
+  gtr: () => import("./provider-gtr.mjs").then((m) => m.submitGTRClaim),
+};
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -79,21 +97,17 @@ async function updateQueue(claimId, patch) {
 }
 
 async function runProvider(providerId, payload) {
-  const submitOpts = { submitLive: LIVE };
-  switch (providerId) {
-    case "avanti":
-      return submitAvantiClaim(payload, submitOpts);
-    case "wmt":
-      return submitWMTClaim(payload, submitOpts);
-    case "gwr":
-      return submitGWRClaim(payload, submitOpts);
-    case "lner":
-      return submitLNERClaim(payload, submitOpts);
-    case "gtr":
-      return submitGTRClaim(payload, submitOpts);
-    default:
-      return { ok: false, error: `Unknown provider ${providerId}` };
+  if (!PROVIDER_MODULES[providerId]) {
+    return { ok: false, error: `Unknown provider ${providerId}` };
   }
+
+  // Not yet validated against the real portal -> a human files this one.
+  if (!VERIFIED_PROVIDERS.has(providerId)) {
+    return { ok: false, manual: true, error: "manual_required" };
+  }
+
+  const submit = await PROVIDER_MODULES[providerId]();
+  return submit(payload, { submitLive: LIVE });
 }
 
 function backoffMinutes(attempts) {
@@ -169,6 +183,22 @@ async function tickOnce() {
   }
 
   const ok = !!result?.ok;
+
+  // Awaiting a human. Park it: no retry storm, and it stays visible in /admin
+  // as work to do. Status stays "ready" so it is clearly not submitted.
+  if (result?.manual) {
+    await updateClaim(claimId, { status: "ready", error: null });
+    await updateQueue(claimId, {
+      stage: "submit",
+      last_error: "manual_required",
+      next_attempt_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+    console.log(
+      JSON.stringify({ ok: true, processed: 1, claimId, provider, manual: true })
+    );
+    return;
+  }
 
   if (!LIVE && ok) {
     // Dry run: keep it ready, do NOT mark submitted
