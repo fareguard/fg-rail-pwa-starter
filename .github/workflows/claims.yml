@@ -1,9 +1,13 @@
 name: Process Claims Queue
 
+# Manual only. The claim submitter runs continuously on Railway
+# (npm run worker:claims:submit); a scheduled run here would process the
+# same queue in parallel and could submit a claim twice.
+#
+# It also never worked as scheduled: process-queue.mjs loops forever, so
+# every run burned to the 15-minute timeout and reported failure.
 on:
-  schedule:
-    - cron: "*/10 * * * *"   # every 10 minutes
-  workflow_dispatch:         # allow manual run from Actions tab
+  workflow_dispatch:
 
 jobs:
   run:

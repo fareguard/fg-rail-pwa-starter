@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isCronAuthorized } from "@/lib/cronAuth";
 import { Kafka, logLevel } from "kafkajs";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
@@ -10,9 +11,7 @@ export const fetchCache = "force-no-store";
 const DEV_ONLY = process.env.NODE_ENV !== "production";
 const ADMIN_KEY = process.env.ADMIN_API_KEY || "";
 function isAuthorized(req: Request) {
-  if (DEV_ONLY) return true;
-  if (!ADMIN_KEY) return false;
-  return (req.headers.get("x-admin-key") || "") === ADMIN_KEY;
+  return isCronAuthorized(req);
 }
 
 const clean = (s: any) => String(s || "").trim();

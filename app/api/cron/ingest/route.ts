@@ -4,6 +4,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { ingestGmailForUser } from "@/lib/ingestGmail";
+import { isCronAuthorized } from "@/lib/cronAuth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -18,21 +19,6 @@ const ACCOUNT_PAGE_SIZE = 100;
 const MAX_ACCOUNTS_PER_RUN = Number(process.env.INGEST_MAX_ACCOUNTS || "50");
 const PER_ACCOUNT_MAX_RESULTS = Number(process.env.INGEST_MAX_RESULTS || "25");
 
-const ADMIN_KEY = process.env.ADMIN_API_KEY || "";
-const CRON_SECRET = process.env.CRON_SECRET || "";
-
-function isAuthorized(req: Request) {
-  if (process.env.NODE_ENV !== "production") return true;
-
-  const bearer = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-  if (CRON_SECRET && bearer === CRON_SECRET) return true;
-
-  const adminHeader = req.headers.get("x-admin-key") || "";
-  if (ADMIN_KEY && adminHeader === ADMIN_KEY) return true;
-
-  return false;
-}
-
 /** Tokens that can't be refreshed are dead until the user reconnects. */
 function isUnrecoverableTokenError(message: string) {
   const m = message.toLowerCase();
@@ -45,7 +31,7 @@ function isUnrecoverableTokenError(message: string) {
 }
 
 export async function GET(req: Request) {
-  if (!isAuthorized(req)) {
+  if (!isCronAuthorized(req)) {
     return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
 

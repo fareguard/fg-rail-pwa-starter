@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isCronAuthorized } from "@/lib/cronAuth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { openLdbwsCall } from "@/lib/openldbws";
 
@@ -11,10 +12,7 @@ export const fetchCache = "force-no-store";
 const DEV_ONLY = process.env.NODE_ENV !== "production";
 const ADMIN_KEY = process.env.ADMIN_API_KEY || "";
 function isAuthorized(request: Request) {
-  if (DEV_ONLY) return true;
-  if (!ADMIN_KEY) return false;
-  const hdr = request.headers.get("x-admin-key") || "";
-  return hdr === ADMIN_KEY;
+  return isCronAuthorized(request);
 }
 
 // ===== OpenLDBWS LIMITS (important) =====

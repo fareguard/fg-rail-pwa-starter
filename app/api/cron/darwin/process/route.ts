@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isCronAuthorized } from "@/lib/cronAuth";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export const dynamic = "force-dynamic";
@@ -11,10 +12,7 @@ const DEV_ONLY = process.env.NODE_ENV !== "production";
 const ADMIN_KEY = process.env.ADMIN_API_KEY || "";
 
 function isAuthorized(req: Request) {
-  if (DEV_ONLY) return true;
-  if (!ADMIN_KEY) return false;
-  const hdr = req.headers.get("x-admin-key") || "";
-  return hdr === ADMIN_KEY;
+  return isCronAuthorized(req);
 }
 
 // ===== CONFIG =====
