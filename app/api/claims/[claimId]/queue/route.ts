@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase";
-import { guessProvider } from "@/lib/submitters";
+import { providerForOperator } from "@/lib/operatorProvider";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -25,7 +25,16 @@ async function handleQueue(claimId: string) {
     .single();
   if (e2 || !trip) return { ok:false, status:404, error:"Trip not found" };
 
-  const provider = guessProvider(trip.operator);
+  const provider = providerForOperator(trip.operator);
+
+  // An operator we can't route is a data problem, not a queue entry.
+  if (!provider) {
+    return {
+      ok: false,
+      status: 422,
+      error: `No Delay Repay provider mapped for operator "${trip.operator ?? "unknown"}"`,
+    };
+  }
 
   // Avoid double-queue
   const { data: existing } = await supa
