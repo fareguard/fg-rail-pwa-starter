@@ -332,15 +332,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* FOOTER */}
-      <footer className="footer">
-        <div className="container" style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
-          <span>© {year} FareGuard</span>
-          <Link href="/privacy-policy">Privacy</Link>
-          <Link href="/tos">Terms</Link>
-          <Link href="/contact">Contact</Link>
-        </div>
-      </footer>
-    </>
-  );
-}
+{/* FOOTER */}
+<footer className="footer">
+  <div className="container" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div style={{ display: "flex", gap: 16, flexWrap: "wrap" }}>
+      <span>© {year} FareGuard</span>
+      <Link href="/privacy-policy">Privacy</Link>
+      <Link href="/tos">Terms</Link>
+      <Link href="/contact">Contact</Link>
+    </div>
+    <p style={{ margin: 0, fontSize: 13, opacity: 0.7, maxWidth: "60ch" }}>
+      FareGuard Ltd is a company registered in England and Wales.
+      Company number 16810407.
+      Registered office: 64 Lincoln Street, Birmingham, B12 9EX.
+    </p>
+  </div>
+</footer>
