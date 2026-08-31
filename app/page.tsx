@@ -347,4 +347,7 @@ export default function Home() {
       Registered office: 64 Lincoln Street, Birmingham, B12 9EX.
     </p>
   </div>
-</footer>
+      </footer>
+    </>
+  );
+}
